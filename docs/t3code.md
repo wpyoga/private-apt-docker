@@ -81,3 +81,74 @@ invalid digests and URLs, changed layouts, and repeat imports.
 Client installation, desktop operation, agent operation, and application updates
 have not been tested. The container image has not been rebuilt.
 The package has not been published to a live repository.
+
+## Separate CLI package
+
+The `packages/repack/t3` adapter supplies the `t3` Debian package.
+It selects the latest stable release from the same upstream repository.
+It maps amd64 to `t3-VERSION-linux-x64.tar.gz` and arm64 to
+`t3-VERSION-linux-arm64.tar.gz`. Missing archives produce a warning.
+The adapter verifies the GitHub release digest before packaging.
+
+The package installs the complete CLI archive under `/usr/lib/t3`.
+The `/usr/bin/t3` symbolic link points to `/usr/lib/t3/t3`.
+The archive includes its Node runtime, web client, resource monitor,
+native modules, and private libatomic library. A separate Node.js installation
+is not required. The package retains bundled dependency licenses and adds the
+upstream MIT license under `/usr/share/doc/t3/copyright`.
+
+Archive checks reject changed roots, missing required files, duplicate paths,
+links, and special files before extraction. Static ELF checks cover all native
+files. They reject wrong architectures, unknown shared libraries, and symbol
+versions above the declared dependency limits. The upstream musl alternatives
+remain beside the GNU modules. Debian uses the GNU modules.
+
+Version 0.1.13 requires libc6 2.34 on amd64 and libc6 2.39 on arm64.
+The package also requires libstdc++6 7 or later, libgcc-s1, libvulkan1,
+CA certificates, and Git. Its native modules require CXXABI_1.3.11, which
+[GCC first supplied in version 7.1](https://gcc.gnu.org/onlinedocs/libstdc++/manual/abi.html).
+The package recommends xdg-utils for browser launch.
+The publisher adds its normal Debian revision and package metadata.
+Installed-Size is calculated from the final package tree and published in
+the Packages index.
+
+1. Configure the [repack repository](../README.md#debian-client).
+2. Update the APT indexes:
+
+   ```bash
+   sudo apt update
+   ```
+
+3. Install the CLI:
+
+   ```bash
+   sudo apt install t3
+   ```
+
+4. Start the server without a browser:
+
+   ```bash
+   t3 serve
+   ```
+
+Use APT to update or remove this package. The upstream `t3 update` and
+`t3 uninstall` commands are unchanged. They are not Debian package operations.
+An earlier `t3` installation under `~/.local/bin` can take precedence over
+`/usr/bin/t3`. Use `command -v t3` to check the selected command.
+The desktop package `t3code` remains separate.
+
+Run the CLI adapter tests with:
+
+```bash
+bash tests/run.sh t3
+```
+
+The offline tests use real Debian and ELF tools. They check package contents,
+dependency limits, Installed-Size in the package and index, revision changes,
+repeat updates, missing architectures, archive validation, and invalid downloads.
+Agent sessions and background services have not been tested.
+
+Both real 0.1.13 CLI archives matched their GitHub SHA256 digests.
+Local Debian packages were built for amd64 and arm64 without running arm64 code.
+The amd64 command passed `--version` and `--help` checks through its packaged
+symbolic link. These checks do not establish that an agent session works.

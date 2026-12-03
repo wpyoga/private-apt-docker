@@ -52,7 +52,7 @@ available; they are evidence, not required project configuration.
 | Orca (Stably AI) | [Packaging, permission correction and verification](orca.md) |
 | Herdr and Ovis | [Sources, components, sizes, and checks](herdr-and-ovis.md) |
 | Zuse | [Source, package contents, and checks](zuse.md) |
-| T3 Code | [Source, package contents, and checks](t3code.md) |
+| T3 Code desktop and CLI | [Source, package contents, and checks](t3code.md) |
 | OpenShell | [Current guide](openshell.md), [byte-preserving redistribution handoff](openshell-redistribution-handoff.md) |
 | VirtualBox | [Canceled packaging investigation](virtualbox-investigation-history.md); no adapter is supplied |
 | Vim final newlines | [Editor behavior discussed during development](vim-final-newlines.md) |

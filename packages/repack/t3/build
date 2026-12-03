@@ -1,0 +1,59 @@
+#!/bin/bash
+set -Eeuo pipefail
+
+: "${FRAMEWORK_DIR:?FRAMEWORK_DIR must be set and non-empty}"
+: "${ADAPTER_DIR:?ADAPTER_DIR must be set and non-empty}"
+: "${WORKSPACE:?WORKSPACE must be set and non-empty}"
+: "${PUBLISHER_STREAM:?PUBLISHER_STREAM must be set and non-empty}"
+: "${BUILD_INPUTS_SHA256:?BUILD_INPUTS_SHA256 must be set and non-empty}"
+: "${MAINTAINER:?MAINTAINER must be set and non-empty}"
+source "$FRAMEWORK_DIR/lib/adapter/package.sh"
+
+PACKAGE_VERSION="$1"
+ARCHITECTURE="$2"
+OUTPUT_DIR="$3"
+case "$ARCHITECTURE" in
+    amd64)
+        TARGET=x64
+        LIBC_VERSION=2.34
+        ;;
+    arm64)
+        TARGET=arm64
+        LIBC_VERSION=2.39
+        ;;
+    *)
+        echo "Unsupported architecture: $ARCHITECTURE" >&2
+        exit 1
+        ;;
+esac
+
+ASSET=$(jq --compact-output --exit-status --arg ARCH "$ARCHITECTURE" \
+    '.[$ARCH]' "$WORKSPACE/assets.json")
+UPSTREAM_VERSION=$(jq --raw-output --exit-status '.version | strings' <<< "$ASSET")
+if [[ "$UPSTREAM_VERSION" != "${PACKAGE_VERSION%-*}" ]]; then
+    echo "Inconsistent t3 build version: $PACKAGE_VERSION" >&2
+    exit 1
+fi
+NAME="t3-$UPSTREAM_VERSION-linux-$TARGET"
+URL=$(jq --raw-output --exit-status '.url | strings' <<< "$ASSET")
+SHA256=$(jq --raw-output --exit-status '.sha256 | strings' <<< "$ASSET")
+ARCHIVE="$WORKSPACE/$NAME.tar.gz"
+verify_download "$URL" "$ARCHIVE" "$SHA256" reuse
+python3 "$ADAPTER_DIR/validate.py" archive "$ARCHIVE" "$NAME" "$ARCHITECTURE"
+
+SOURCE_DIR="$WORKSPACE/extract-$ARCHITECTURE"
+mkdir -p "$SOURCE_DIR"
+tar --extract --gzip --file "$ARCHIVE" --directory "$SOURCE_DIR" \
+    --no-same-owner --no-same-permissions --keep-old-files
+SOURCE_ROOT="$SOURCE_DIR/$NAME"
+python3 "$ADAPTER_DIR/validate.py" tree "$SOURCE_ROOT" "$NAME" "$ARCHITECTURE"
+
+PACKAGE_DIR="$WORKSPACE/pkg-$ARCHITECTURE"
+mkdir -p "$PACKAGE_DIR/usr/lib/t3" "$PACKAGE_DIR/usr/bin" "$PACKAGE_DIR/usr/share/doc/t3"
+cp -a "$SOURCE_ROOT/." "$PACKAGE_DIR/usr/lib/t3/"
+chmod -R u+rwX,go-w,a-s,a-t "$PACKAGE_DIR/usr/lib/t3"
+ln -s ../lib/t3/t3 "$PACKAGE_DIR/usr/bin/t3"
+install -m 644 "$ADAPTER_DIR/copyright" "$PACKAGE_DIR/usr/share/doc/t3/copyright"
+render_control "$ADAPTER_DIR/control.in" "$PACKAGE_DIR" \
+    ARCHITECTURE "$ARCHITECTURE" LIBC_VERSION "$LIBC_VERSION"
+build_deb "$PACKAGE_DIR" "$OUTPUT_DIR/t3_${PACKAGE_VERSION}_${ARCHITECTURE}.deb"

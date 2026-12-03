@@ -1,0 +1,15 @@
+Package: t3
+Version: @PACKAGE_VERSION@
+Section: devel
+Priority: optional
+Architecture: @ARCHITECTURE@
+Installed-Size: @INSTALLED_SIZE@
+Maintainer: @MAINTAINER@
+X-Build-Inputs-SHA256: @BUILD_INPUTS_SHA256@
+X-Publisher-Stream: @PUBLISHER_STREAM@
+Depends: libc6 (>= @LIBC_VERSION@), libstdc++6 (>= 7), libgcc-s1, libvulkan1, ca-certificates, git
+Recommends: xdg-utils
+Homepage: https://t3.codes
+Description: T3 Code command-line server and web client
+ Run coding agents through the T3 Code command-line interface.
+ Includes the upstream runtime, web client, and native modules.
