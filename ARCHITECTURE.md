@@ -179,6 +179,10 @@ The API and `helper-inputs` format are documented with the
 
 ### Existing packaging examples
 
+- **T3 Code** imports official stable Debian packages for amd64 and arm64.
+  It preserves upstream bytes and checks package identity, fixed desktop paths,
+  and ELF architecture. [T3 Code notes](docs/t3code.md) give the test limits.
+
 - **diffofdiffs** builds reviewed release tarballs against the private libgit2
   stream in isolated workers. It verifies the release Git tree, preserves the
   standalone HTML assets and notices, and cross-builds arm64 without target
