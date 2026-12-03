@@ -71,13 +71,21 @@ responsibilities and the reasons for their separation.
 From this directory:
 
 ```sh
-docker compose build
-docker compose up -d
-docker compose logs -f
+docker compose stop rebuild-amd64 rebuild-arm64
+docker compose up -d --build --remove-orphans
+docker compose logs --no-log-prefix -f
 ```
 
-Existing client source lists, public keys, storage paths, and the Compose service
-name remain valid. Set `REPO_UID` and `REPO_GID` explicitly in `.env`; legacy
+The repack service is now named `repack`. The `--remove-orphans` option removes
+the old `codex-repo-updater` container. Existing client source lists, public keys,
+and storage paths remain valid.
+
+Start rebuilds with `bash rebuild.sh amd64 --loop` and
+`bash rebuild.sh arm64 --loop` in separate terminals or host services. Run the
+launchers as the configured publisher user with Docker access. See
+[isolated builds](docs/build-dependencies.md#running-isolated-builds).
+
+Set `REPO_UID` and `REPO_GID` explicitly in `.env`; legacy
 `CODEX_UID` and `CODEX_GID` fallbacks are no longer used. Do not rerun setup just to
 upgrade an existing deployment.
 
@@ -356,10 +364,12 @@ the container or before another failed cycle replaces it, for example:
 
 ```sh
 mkdir -p build/debug
-docker compose cp rebuild-amd64:/tmp/apt-publisher-EXAMPLE build/debug/
+docker compose cp repack:/tmp/apt-publisher-EXAMPLE build/debug/
 ```
 
-Replace the service and example path with those from the failed update. Retention
+Replace the service and example path with those from the failed update.
+Host rebuild workspaces are under `build/workers/ARCH/tmp/` and need no copy
+from a container. Retention
 does not save a separate console log; build stdout/stderr remains in Docker logs.
 
 File-type and link restrictions are adapter-specific packaging policy. Codex
@@ -573,7 +583,7 @@ payload through `ar` and XZ’s single-threaded decoder with a 384 MiB decoder
 limit during validation and extraction; dpkg’s one-worker setting alone still
 uses its threaded decoder API. After updating this checkout, rebuild
 and recreate the repack publisher with
-`docker compose up -d --build --force-recreate codex-repo-updater`
+`docker compose up -d --build --force-recreate repack`
 to apply both the adapter and memory-limit changes.
 
 ## Cromite
@@ -957,7 +967,7 @@ Adapters live under `packages/repack/`, `packages/rebuild/`, and
 `packages/redistribute/`. Their parent selects repository membership; config
 files do not contain a repository key.
 One checkout, `.env`, and Compose project run four services:
-`codex-repo-updater` for repacks, `rebuild-amd64` and `rebuild-arm64` for rebuilds,
+`repack` for repacks, `rebuild-amd64` and `rebuild-arm64` for rebuilds,
 and `redistribute` for unchanged upstream packages.
 Both rebuild services share one output and signing identity; the existing lock
 serializes their cycles. Each builds one architecture and indexes both.
@@ -972,8 +982,11 @@ The repack identity remains REPO_NAME; the rebuild Origin and Label are `rebuild
 Remove the obsolete REPOSITORY setting from .env. No data migration or cleanup
 is automatic. Serve the two outputs at separate web endpoints.
 
-Start all four services with `docker compose up -d --build`. Source builds
-currently require an amd64 server; rootless-daemon ownership mapping remains
+Start repack and redistribution with `docker compose up -d --build --remove-orphans`.
+Run each rebuild coordinator with `bash rebuild.sh amd64 --loop` or
+`bash rebuild.sh arm64 --loop` in a separate terminal or host service.
+The rebuild services use the `rebuild` profile to prevent startup without a
+host worker. Source builds currently require an amd64 server; rootless-daemon ownership mapping remains
 unverified. See the [image and repository design](ARCHITECTURE.md#repository-groups-and-deployment)
 for build targets, dependency caching, and checksum effects.
 
@@ -1070,9 +1083,10 @@ REDISTRIBUTE_GPG_KEY=
 
 Setup generates or selects the independent key, writes its fingerprint and exports
 `redistribute-pubkey.asc`, preserving the two existing signing identities.
-Run `bash codex-repo-setup.sh` and `docker compose up -d --build` to run all four
-services. Serve the third output at `/redistribute/`; keep its keyring outside the
-web root. No production deployment, migration or cleanup is automatic.
+Run `bash codex-repo-setup.sh` first. Start repack and redistribution with
+`docker compose up -d --build --remove-orphans`. Start rebuilds with the
+[host launchers](docs/build-dependencies.md#running-isolated-builds).
+Serve the third output at `/redistribute/`. Keep its keyring outside the web root. No production deployment, migration or cleanup is automatic.
 
 For clients, transfer and verify `redistribute-pubkey.asc` securely, then add a
 separate source:

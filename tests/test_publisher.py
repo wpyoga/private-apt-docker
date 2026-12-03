@@ -34,6 +34,28 @@ class PublisherTests(PublisherTestCase):
                     else:
                         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_entrypoint_rejects_private_builds_without_host_launcher(self):
+        adapter = self.adapter()
+        (adapter / "build-dependencies").write_text("provider library-dev\n")
+        environment = dict(self.env)
+        environment.pop("BUILD_QUEUE_DIR", None)
+        result = subprocess.run(
+            ["bash", str(ROOT / "entrypoint.sh")], env=environment,
+            text=True, capture_output=True, timeout=3,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("bash rebuild.sh amd64 --loop", result.stderr)
+        self.assertFalse((self.base / "events").exists())
+
+    def test_stream_labels_cover_hook_output_on_both_channels(self):
+        self.adapter("gimp-3.2", package="gimp", query=(
+            'echo "query output"\necho "query error" >&2\nexit 7\n'
+        ))
+        result = self.run_update(expected=1)
+        self.assertIn("[adapters:gimp-3.2] query output", result.stdout)
+        self.assertIn("[adapters:gimp-3.2] query error", result.stderr)
+        self.assertIn("[adapters:gimp-3.2] Update failed", result.stderr)
+
     def test_shell_test_entry_points_reject_wrong_working_directory(self):
         environment = dict(self.env)
         environment.pop("FRAMEWORK_DIR", None)
@@ -212,8 +234,8 @@ class PublisherTests(PublisherTestCase):
         self.adapter("bad-build", build="exit 7\n")
         self.adapter()
         result = self.run_update(expected=1)
-        self.assertIn("[bad-query] Update failed", result.stderr)
-        self.assertIn("[bad-build] Update failed", result.stderr)
+        self.assertIn("[adapters:bad-query] Update failed", result.stderr)
+        self.assertIn("[adapters:bad-build] Update failed", result.stderr)
         self.assertIn("ERROR: [bad-build] Build failed for 1.2.3-1 (amd64)", result.stderr)
         self.assertEqual(len(self.artifacts()), 2)
         self.assertIn("Version: 1.2.3-1", self.index())

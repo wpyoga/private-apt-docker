@@ -43,7 +43,7 @@ mkdir -p build/operations
 After successful setup:
 
 ```bash
-docker compose up -d --build > build/operations/start.log 2>&1
+docker compose up -d --build --remove-orphans > build/operations/start.log 2>&1
 docker compose ps > build/operations/status.log 2>&1
 docker compose logs --no-color --tail 200 > build/operations/publisher.log 2>&1
 ```
@@ -53,8 +53,11 @@ the base image directly, prepares the account/directories and independent keys,
 writes fingerprints and UID/GID to `.env`, and exports `repack-pubkey.asc`,
 `rebuild-pubkey.asc`, and `redistribute-pubkey.asc`. It does not start the loops.
 
-The four services are `codex-repo-updater`, `rebuild-amd64`, `rebuild-arm64`, and
-`redistribute`. Rebuild services currently expect an amd64 server with the
+The four services are `repack`, `rebuild-amd64`, `rebuild-arm64`, and
+`redistribute`. Plain Compose startup starts repack and redistribution.
+Use `bash rebuild.sh amd64 --loop` and `bash rebuild.sh arm64 --loop` in
+separate terminals or host services for rebuilds. Stop old rebuild containers
+before the first launcher run. Rebuild services expect an amd64 server with the
 declared arm64 cross-build toolchain; this is not a claim of validated rootless
 Docker support. Private build-dependency consumers additionally use the
 [host worker workflow](build-dependencies.md), not just an ordinary direct build.
@@ -93,7 +96,7 @@ For repacks:
 
 ```bash
 mkdir -p build/operations
-docker compose exec -T codex-repo-updater \
+docker compose exec -T repack \
     bash /opt/apt-publisher/update.sh \
     > build/operations/manual-update.log 2>&1
 ```
@@ -124,7 +127,7 @@ These other names have separate purposes:
 | Name or setting | What it identifies |
 | --- | --- |
 | Git checkout directory / GitHub repository | Source location |
-| Compose service such as `codex-repo-updater` | A running workload |
+| Compose service such as `repack` | A running workload |
 | `REPO_NAME` / Compose repository overrides | APT Origin and Label |
 | `CODENAME` | APT suite/codename and `dists/` directory |
 | `RELEASE_STREAM` | Persistent publisher stream identity |
@@ -139,7 +142,7 @@ To change the repack repository's display identity, edit `REPO_NAME` in `.env`.
 Optionally edit `REPO_DESCRIPTION`. Recreate the repack service:
 
 ```bash
-docker compose up -d --force-recreate codex-repo-updater \
+docker compose up -d --force-recreate repack \
     > build/operations/rename-repository.log 2>&1
 ```
 
@@ -166,7 +169,7 @@ operator configuration and use the container's existing keyring and private agen
 
 ```bash
 source ./.env
-SERVICE=codex-repo-updater
+SERVICE=repack
 FINGERPRINT="$REPACK_GPG_KEY"
 NEW_UID="New Repository Name <repo@example.com>"
 mkdir -p build/operations

@@ -2,6 +2,7 @@
 
 import base64
 import csv
+from email.parser import Parser
 import hashlib
 import io
 import json
@@ -76,6 +77,7 @@ class LayaTests(PublisherTestCase):
             "Requires-Dist: torch>=2.0.0\nRequires-Dist: transformers>=4.48.0\n"
             "Requires-Dist: safetensors>=0.4.0\nRequires-Dist: huggingface_hub>=0.20.0\n"
             "Requires-Dist: numpy>=1.20.0\n"
+            "Requires-Dist: cryptography>=41\nRequires-Dist: vegaml>=0.20.0\n"
             'Requires-Dist: fastapi>=0.110.0; extra == "serve"\n'
             'Requires-Dist: uvicorn>=0.27.0; extra == "serve"\n'
             'Requires-Dist: python-multipart>=0.0.9; extra == "serve"\n'
@@ -259,6 +261,21 @@ class LayaTests(PublisherTestCase):
             self.assertEqual(metadata["installed-size"], size)
             if metadata["package"] == "python3-laya":
                 self.assertIn("python3-pydantic (>= 2.0)", metadata["depends"])
+                self.assertIn("python3-cryptography (>= 41)", metadata["depends"])
+                dist_packages = root / "usr/lib/python3/dist-packages"
+                dist_info = dist_packages / "laya-1.2.3.dist-info"
+                python_metadata = Parser().parsestr((dist_info / "METADATA").read_text())
+                self.assertIn('vegaml>=0.20.0; extra == "vega"',
+                              python_metadata.get_all("Requires-Dist"))
+                self.assertNotIn("vegaml>=0.20.0", python_metadata.get_all("Requires-Dist"))
+                self.assertIn("vega", python_metadata.get_all("Provides-Extra"))
+                for name, digest, length in csv.reader(io.StringIO((dist_info / "RECORD").read_text())):
+                    if name.endswith("/RECORD"):
+                        continue
+                    data = (dist_packages / name).read_bytes()
+                    expected = base64.urlsafe_b64encode(hashlib.sha256(data).digest()).rstrip(b"=").decode()
+                    self.assertEqual(digest, f"sha256={expected}", name)
+                    self.assertEqual(length, str(len(data)), name)
                 self.assertEqual(metadata["recommends"], "python3-accelerate (>= 1.1)")
                 self.assertTrue((root / "usr/lib/laya/vendor/click/__init__.py").is_file())
                 self.assertFalse((root / "usr/lib/python3/dist-packages/click").exists())

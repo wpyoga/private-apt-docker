@@ -110,6 +110,8 @@ class GimpTests(PublisherTestCase):
                            check=True, capture_output=True)
             subprocess.run(["patchelf", "--add-needed", "libpng16.so.16",
                             lib / "libbabl-0.1.so.0.1"], check=True, capture_output=True)
+            subprocess.run(["patchelf", "--add-needed", "libraw.so.23",
+                            lib / "gegl-0.4/fixture.so"], check=True, capture_output=True)
             (usr / "share/gimp/3.0/gimp-release").write_text(
                 "[package]\nrevision=7\ncheck-update=true\n")
 
@@ -349,6 +351,7 @@ class GimpTests(PublisherTestCase):
         runtime = by_name["gimp-bundled-runtime"]["depends"]
         self.assertIn("libpng16-16t64", runtime)
         self.assertIn("libssl3t64", runtime)
+        self.assertIn("libraw23t64", runtime)
         self.assertNotIn("libmng1", runtime)
         self.assertNotIn("python3-gi", runtime)
         application = by_name["gimp"]["depends"]
@@ -359,6 +362,7 @@ class GimpTests(PublisherTestCase):
         self.assertNotIn("gjs", application)
         for arch in ("amd64", "arm64"):
             self.assertIn("libmng1", self.index(arch))
+            self.assertIn("libraw23t64", self.index(arch))
 
     def test_unknown_dependency_in_loaded_module_fails(self):
         def mutate(source, lib, arch):

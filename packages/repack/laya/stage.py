@@ -22,6 +22,8 @@ LAYA_REQUIREMENTS = {
     "safetensors>=0.4.0",
     "huggingface-hub>=0.20.0",
     "numpy>=1.20.0",
+    "cryptography>=41",
+    "vegaml>=0.20.0",
 }
 SERVE_REQUIREMENTS = {
     "fastapi>=0.110.0", "uvicorn>=0.27.0", "python-multipart>=0.0.9",
@@ -78,6 +80,35 @@ def check_record(archive, files, dist_info):
             raise ValueError(f"Wheel RECORD hash or size mismatch: {name}")
     if recorded != files:
         raise ValueError(f"Wheel RECORD omits files: {sorted(files - recorded)}")
+
+
+def make_vega_optional(files, dist_info):
+    """Keep the Debian feature scope without an unavailable Vega dependency chain."""
+    metadata_name = f"{dist_info}/METADATA"
+    metadata = files[metadata_name].decode()
+    lines = metadata.splitlines(keepends=True)
+    for index, line in enumerate(lines):
+        name, separator, value = line.partition(":")
+        if (separator and name.lower() == "requires-dist"
+                and value.strip().lower().replace("_", "-") == "vegaml>=0.20.0"):
+            lines[index] = 'Requires-Dist: vegaml>=0.20.0; extra == "vega"\n'
+            lines.insert(index, 'Provides-Extra: vega\n')
+            break
+    else:
+        raise ValueError("Missing reviewed VegaML requirement in Laya metadata")
+    files[metadata_name] = "".join(lines).encode()
+
+    # The packaged METADATA differs from the verified wheel. Keep RECORD valid.
+    record_name = f"{dist_info}/RECORD"
+    record = io.StringIO()
+    writer = csv.writer(record, lineterminator="\n")
+    for name, data in sorted(files.items()):
+        if name == record_name:
+            continue
+        digest = base64.urlsafe_b64encode(hashlib.sha256(data).digest()).rstrip(b"=").decode()
+        writer.writerow((name, f"sha256={digest}", str(len(data))))
+    writer.writerow((record_name, "", ""))
+    files[record_name] = record.getvalue().encode()
 
 
 def install_wheel(asset, downloads, destination, project):
@@ -143,10 +174,14 @@ def install_wheel(asset, downloads, destination, project):
             if versions != [version]:
                 raise ValueError(f"Laya module version {versions} does not match {version}")
 
+        payload = {name: archive.read(name) for name in files}
+        if project == "laya":
+            make_vega_optional(payload, dist_info)
+
         for name in sorted(files):
             path = destination / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(archive.read(name))
+            path.write_bytes(payload[name])
             path.chmod(0o644)
         return archive.read(f"{dist_info}/licenses/{license_name}")
 

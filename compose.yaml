@@ -1,5 +1,5 @@
 services:
-  codex-repo-updater: &publisher
+  repack: &publisher
     build: .
     image: private-apt-publisher:local
     restart: unless-stopped
@@ -47,6 +47,8 @@ services:
 
   rebuild-amd64: &rebuild
     <<: *publisher
+    # Start rebuild coordinators through the host launcher, which supplies a worker.
+    profiles: [rebuild]
     image: private-apt-rebuild-amd64:local
     build:
       context: .

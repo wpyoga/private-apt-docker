@@ -144,3 +144,23 @@ Sources: [Laya](https://github.com/NandhaKishorM/laya),
 [Click](https://pypi.org/project/click/8.4.2/),
 [Debian's Click revert](https://bugs.debian.org/1098507),
 [APT preferences](https://manpages.debian.org/trixie/apt/apt_preferences.5.en.html).
+
+## Laya 0.5.12 dependencies
+
+The adapter checks the new `cryptography>=41` and `vegaml>=0.20.0` core
+requirements. It supplies Cryptography through `python3-cryptography`.
+The package keeps the existing CLI, HTTP, and structured-result feature scope.
+The Vega engine option is not included.
+
+Upstream loads VegaML only when the Vega option is selected. The Debian package
+changes its Python metadata to make VegaML an optional `vega` extra. It updates
+RECORD after this change. The download digest and original RECORD are checked
+before any change. Unknown core requirements still fail the build.
+
+VegaML 0.20.0 requires Transformers 5.17 or later. The reviewed Forky package is
+5.12.1-2. Adding Vega support needs a separate dependency and runtime review.
+No dependency is installed through pip when the Debian package is installed.
+
+Sources: [Laya requirements](https://raw.githubusercontent.com/NandhaKishorM/laya/main/pyproject.toml),
+[VegaML 0.20.0 metadata](https://pypi.org/pypi/vegaml/0.20.0/json),
+and [Debian Transformers](https://packages.debian.org/forky/python3-transformers).

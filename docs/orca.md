@@ -40,7 +40,7 @@ Changed upstream layouts require an explicit adapter update.
 Rebuild the repack publisher image and complete an update cycle to publish it:
 
 ```bash
-docker compose up -d --build codex-repo-updater
+docker compose up -d --build repack
 ```
 
 With the [repack APT repository](../README.md) configured on the client:

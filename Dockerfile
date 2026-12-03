@@ -54,6 +54,9 @@ RUN bash /tmp/install-libgit2-dependencies "$TARGET_ARCH" \
 ENV XFCE_BUILD_ARCH=$TARGET_ARCH LIBGIT2_BUILD_ARCH=$TARGET_ARCH
 
 FROM rebuild-tools AS rebuild
+# Source queries run as the publisher user. The Docker cleanup hook writes to
+# root-owned cache directories after every APT update, including source queries.
+RUN rm -f /etc/apt/apt.conf.d/docker-clean
 COPY --from=publisher-files /opt/apt-publisher/ /opt/apt-publisher/
 
 # Keep ordinary docker builds and setup on the repack publisher by default.

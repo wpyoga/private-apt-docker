@@ -59,10 +59,10 @@ for PACKAGE in python3-laya laya-cli laya-http; do
     RECOMMENDS=''
     case "$PACKAGE" in
         python3-laya)
-            DEPENDS='python3 (>= 3.10), python3-torch (>= 2.0), python3-transformers (>= 4.48), python3-safetensors (>= 0.4), python3-huggingface-hub (>= 0.20), python3-numpy (>= 1.20), python3-pydantic (>= 2.0)'
+            DEPENDS='python3 (>= 3.10), python3-torch (>= 2.0), python3-transformers (>= 4.48), python3-safetensors (>= 0.4), python3-huggingface-hub (>= 0.20), python3-numpy (>= 1.20), python3-pydantic (>= 2.0), python3-cryptography (>= 41)'
             RECOMMENDS='python3-accelerate (>= 1.1)'
             SUMMARY='Laya decision engine Python library with private Click'
-            DETAIL='CPU inference and structured decisions; model weights download on first use.'
+            DETAIL='CPU inference and structured decisions. VegaML is optional and is not included.'
             ;;
         laya-cli)
             DEPENDS="python3-laya (= $PACKAGE_VERSION)"

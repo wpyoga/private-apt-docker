@@ -43,6 +43,7 @@ libpangocairo-1.0-0|libpangocairo-1.0.so.0|auto
 libpangoft2-1.0-0|libpangoft2-1.0.so.0|auto
 libpng16-16t64|libpng16.so.16|auto
 libpoppler-glib8t64|libpoppler-glib.so.8|auto
+libraw23t64|libraw.so.23|auto
 librsvg2-2|librsvg-2.so.2|auto
 libstdc++6|libstdc++.so.6|auto
 libtiff6|libtiff.so.6|auto

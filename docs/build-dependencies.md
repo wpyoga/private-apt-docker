@@ -68,7 +68,11 @@ with Docker access and permission to write `build/` in the checkout. Identical
 ownership avoids root-owned bind-mounted output and keeps signing key permissions
 intact. The launcher validates this requirement before starting.
 
-Stop the ordinary rebuild services before replacing them with host launchers:
+The rebuild services use a Compose profile. Plain `docker compose up` does not
+start them. The host launcher starts its selected service with the worker queue.
+Do not start a rebuild service with `docker compose --profile rebuild up`.
+
+For an existing deployment, stop the old rebuild services first:
 
 ```sh
 docker compose stop rebuild-amd64 rebuild-arm64
@@ -127,3 +131,18 @@ the private libgit2 packages from a verified upstream release tarball.
 Investigate actual feature and bug-fix requirements, including Debian patches,
 before increasing a dependency version solely because the upstream version
 number is newer.
+
+## Log labels and APT source queries
+
+The repack service is named `repack`. The old `codex-repo-updater` name came from
+the first adapter. After the service rename, use
+`docker compose up -d --build --remove-orphans` to remove the old container.
+Stream output has a `[repository:stream]` prefix, such as `[repack:gimp-3.2]`
+or `[rebuild:diffofdiffs]`. Compose still adds a service and instance prefix.
+Use `docker compose logs --no-log-prefix` to hide that outer prefix.
+Host launcher logs contain the stream prefix without the Compose prefix.
+
+The rebuild image removes Debian Docker's `docker-clean` APT hook. This hook
+tries to remove files from root-owned cache directories after source queries
+that run as the publisher user. Dependency installation in earlier image layers
+keeps the hook. No runtime user receives access to the system cache.

@@ -8,6 +8,14 @@ export FRAMEWORK_DIR="${FRAMEWORK_DIR:-$PWD}"
 source "$FRAMEWORK_DIR/lib/repository.sh"
 
 validate_repository_config
+
+# Private dependency builds need the host worker before the first cycle starts.
+for ADAPTER_DIR in "$PACKAGES_DIR"/*; do
+    if [[ -f "$ADAPTER_DIR/build-dependencies" && -z "${BUILD_QUEUE_DIR:-}" ]]; then
+        echo 'Start rebuilds on the host with bash rebuild.sh amd64 --loop or bash rebuild.sh arm64 --loop.' >&2
+        exit 1
+    fi
+done
 : "${CHECK_INTERVAL:?CHECK_INTERVAL must be set and non-empty}"
 
 case "$CHECK_INTERVAL" in

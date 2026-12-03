@@ -276,3 +276,9 @@ publisher handoff before claiming a new run matches current production exactly.
 The offline GIMP suite includes real-curl local connection resets, retry
 exhaustion, and checksum checks. Advertised-mirror fixtures cover failover,
 corrupt copies, and bounded failure without relying on live mirror availability.
+
+The external dependency map includes `libraw.so.23` from `libraw23t64`.
+GIMP 3.2.8's GEGL RAW loader requires it. The package that contains the loader
+receives the dependency. Unknown SONAMEs still fail the build. Debian Trixie
+provides [libraw23t64](https://packages.debian.org/trixie/libraw23t64) for amd64
+and arm64.

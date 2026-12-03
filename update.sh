@@ -71,11 +71,17 @@ for ADAPTER_DIR in "${ADAPTER_DIRECTORIES[@]}"; do
     export BINARY_PACKAGES_ARM64="${CONFIGURATION_LINES[3]:-}"
     export WORKSPACE="$WORK_DIR/streams/$STREAM"
 
-    # A fresh Bash process keeps each stream's failures isolated.
-    if bash "$FRAMEWORK_DIR/lib/update-package.sh"; then
-        echo "[$STREAM] Update complete"
+    # The directory selects repository membership; REPO_NAME is a display name.
+    REPOSITORY_GROUP=${PACKAGES_DIR##*/}
+    LOG_LABEL="$REPOSITORY_GROUP:$STREAM"
+
+    # Prefix hook output too. pipefail preserves a failed stream's exit status.
+    if bash "$FRAMEWORK_DIR/lib/update-package.sh" \
+        2> >(sed -u "s/^/[$LOG_LABEL] /" >&2) \
+        | sed -u "s/^/[$LOG_LABEL] /"; then
+        echo "[$LOG_LABEL] Update complete"
     else
-        echo "[$STREAM] Update failed; continuing with remaining streams" >&2
+        echo "[$LOG_LABEL] Update failed; continuing with remaining streams" >&2
         STATUS=1
     fi
 done

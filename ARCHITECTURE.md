@@ -472,3 +472,16 @@ those distinctions. Original archive metadata remains unchanged.
 See [the import contract and deployment](README.md#unchanged-package-redistribution).
 Redistribute has its own output and signing key, with the same private agent socket
 isolation as the other services.
+
+### Coordinator startup and log labels
+
+Compose names the repack service `repack`. The rebuild services use the
+`rebuild` profile. Start them with the host launchers in
+[Private build dependencies](docs/build-dependencies.md#running-isolated-builds).
+The launcher supplies a queue and a host worker. The entrypoint rejects a
+missing queue when an adapter declares private build dependencies.
+
+The update process adds `[repository:stream]` to each stream's standard output
+and standard error. The repository directory supplies the repository label.
+For example, GIMP output uses `[repack:gimp-3.2]`. Compose service names identify
+a container and cannot change for each stream.
