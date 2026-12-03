@@ -1091,3 +1091,6 @@ and gateway activation. Run `bash tests/run.sh openshell` for its offline tests.
 
 The redistribute repository also supplies `t3code` for amd64 and arm64.
 See [T3 Code](docs/t3code.md) for package contents and checks.
+
+The redistribute repository also supplies `zuse` for amd64 and arm64.
+See [Zuse](docs/zuse.md) for package contents and checks.

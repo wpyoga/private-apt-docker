@@ -179,6 +179,11 @@ The API and `helper-inputs` format are documented with the
 
 ### Existing packaging examples
 
+- **Zuse** imports official stable Debian packages for amd64 and arm64.
+  It preserves upstream bytes and checks package identity, fixed application
+  paths, command links, and ELF architecture.
+  [Zuse notes](docs/zuse.md) give the test limits.
+
 - **T3 Code** imports official stable Debian packages for amd64 and arm64.
   It preserves upstream bytes and checks package identity, fixed desktop paths,
   and ELF architecture. [T3 Code notes](docs/t3code.md) give the test limits.
