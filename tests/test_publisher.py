@@ -52,9 +52,9 @@ class PublisherTests(PublisherTestCase):
             'echo "query output"\necho "query error" >&2\nexit 7\n'
         ))
         result = self.run_update(expected=1)
-        self.assertIn("[adapters:gimp-3.2] query output", result.stdout)
-        self.assertIn("[adapters:gimp-3.2] query error", result.stderr)
-        self.assertIn("[adapters:gimp-3.2] Update failed", result.stderr)
+        self.assertIn("[gimp-3.2] query output", result.stdout)
+        self.assertIn("[gimp-3.2] query error", result.stderr)
+        self.assertIn("[gimp-3.2] Update failed", result.stderr)
 
     def test_shell_test_entry_points_reject_wrong_working_directory(self):
         environment = dict(self.env)
@@ -234,8 +234,8 @@ class PublisherTests(PublisherTestCase):
         self.adapter("bad-build", build="exit 7\n")
         self.adapter()
         result = self.run_update(expected=1)
-        self.assertIn("[adapters:bad-query] Update failed", result.stderr)
-        self.assertIn("[adapters:bad-build] Update failed", result.stderr)
+        self.assertIn("[bad-query] Update failed", result.stderr)
+        self.assertIn("[bad-build] Update failed", result.stderr)
         self.assertIn("ERROR: [bad-build] Build failed for 1.2.3-1 (amd64)", result.stderr)
         self.assertEqual(len(self.artifacts()), 2)
         self.assertIn("Version: 1.2.3-1", self.index())

@@ -137,8 +137,8 @@ number is newer.
 The repack service is named `repack`. The old `codex-repo-updater` name came from
 the first adapter. After the service rename, use
 `docker compose up -d --build --remove-orphans` to remove the old container.
-Stream output has a `[repository:stream]` prefix, such as `[repack:gimp-3.2]`
-or `[rebuild:diffofdiffs]`. Compose still adds a service and instance prefix.
+Stream output has a `[stream]` prefix, such as `[gimp-3.2]` or `[diffofdiffs]`.
+Compose adds a service and instance prefix that identifies the repository.
 Use `docker compose logs --no-log-prefix` to hide that outer prefix.
 Host launcher logs contain the stream prefix without the Compose prefix.
 

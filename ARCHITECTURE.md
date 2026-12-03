@@ -481,7 +481,6 @@ Compose names the repack service `repack`. The rebuild services use the
 The launcher supplies a queue and a host worker. The entrypoint rejects a
 missing queue when an adapter declares private build dependencies.
 
-The update process adds `[repository:stream]` to each stream's standard output
-and standard error. The repository directory supplies the repository label.
-For example, GIMP output uses `[repack:gimp-3.2]`. Compose service names identify
-a container and cannot change for each stream.
+The update process adds `[stream]` to each stream's standard output and
+standard error. For example, GIMP output uses `[gimp-3.2]`. The Compose service
+prefix identifies the repository, so the stream prefix does not repeat it.
