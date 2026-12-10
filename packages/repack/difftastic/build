@@ -1,0 +1,46 @@
+#!/bin/bash
+set -Eeuo pipefail
+
+: "${FRAMEWORK_DIR:?FRAMEWORK_DIR must be set and non-empty}"
+: "${ADAPTER_DIR:?ADAPTER_DIR must be set and non-empty}"
+: "${WORKSPACE:?WORKSPACE must be set and non-empty}"
+: "${PUBLISHER_STREAM:?PUBLISHER_STREAM must be set and non-empty}"
+: "${BUILD_INPUTS_SHA256:?BUILD_INPUTS_SHA256 must be set and non-empty}"
+: "${MAINTAINER:?MAINTAINER must be set and non-empty}"
+source "$FRAMEWORK_DIR/lib/adapter/package.sh"
+
+PACKAGE_VERSION="$1"
+ARCHITECTURE="$2"
+OUTPUT_DIR="$3"
+case "$ARCHITECTURE" in
+    amd64) LIBC_VERSION=2.34 ;;
+    arm64) LIBC_VERSION=2.18 ;;
+    *)
+        echo "Unsupported architecture: $ARCHITECTURE" >&2
+        exit 1
+        ;;
+esac
+
+ASSET=$(jq --compact-output --exit-status --arg ARCH "$ARCHITECTURE" \
+    '.[$ARCH]' "$WORKSPACE/assets.json")
+UPSTREAM_VERSION=$(jq --raw-output --exit-status '.version | strings' <<< "$ASSET")
+if [[ "$UPSTREAM_VERSION" != "${PACKAGE_VERSION%-*}" ]]; then
+    echo "Inconsistent difftastic build version: $PACKAGE_VERSION" >&2
+    exit 1
+fi
+URL=$(jq --raw-output --exit-status '.url | strings' <<< "$ASSET")
+SHA256=$(jq --raw-output --exit-status '.sha256 | strings' <<< "$ASSET")
+ARCHIVE="$WORKSPACE/difft-$ARCHITECTURE.tar.gz"
+verify_download "$URL" "$ARCHIVE" "$SHA256" reuse
+
+SOURCE_DIR="$WORKSPACE/extract-$ARCHITECTURE"
+mkdir -p "$SOURCE_DIR"
+python3 "$ADAPTER_DIR/validate.py" "$ARCHIVE" "$SOURCE_DIR/difft" "$ARCHITECTURE"
+
+PACKAGE_DIR="$WORKSPACE/pkg-$ARCHITECTURE"
+mkdir -p "$PACKAGE_DIR/usr/bin" "$PACKAGE_DIR/usr/share/doc/difftastic"
+install -m 755 "$SOURCE_DIR/difft" "$PACKAGE_DIR/usr/bin/difft"
+install -m 644 "$ADAPTER_DIR/copyright" "$PACKAGE_DIR/usr/share/doc/difftastic/copyright"
+render_control "$ADAPTER_DIR/control.in" "$PACKAGE_DIR" \
+    ARCHITECTURE "$ARCHITECTURE" LIBC_VERSION "$LIBC_VERSION"
+build_deb "$PACKAGE_DIR" "$OUTPUT_DIR/difftastic_${PACKAGE_VERSION}_${ARCHITECTURE}.deb"

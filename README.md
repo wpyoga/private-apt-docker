@@ -1109,3 +1109,6 @@ for amd64 and arm64. The repack repository supplies its separate CLI package,
 
 The redistribute repository also supplies `zuse` for amd64 and arm64.
 See [Zuse](docs/zuse.md) for package contents and checks.
+
+The repack repository also supplies `difftastic` for amd64 and arm64.
+The command is `difft`. See [Difftastic packaging](docs/difftastic.md).

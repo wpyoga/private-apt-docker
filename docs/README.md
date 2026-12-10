@@ -48,6 +48,7 @@ available; they are evidence, not required project configuration.
 | xfce4-terminal | [Patches, Debian baseline, build and laptop checks](xfce4-terminal.md) |
 | xfce4-screensaver | [Patch, arm64 build correction and remaining checks](xfce4-screensaver.md) |
 | libgit2 1.9 | [Current guide](libgit2-1.9.md), [source recipe and build evidence](libgit2-1.9-handoff.md) |
+| Difftastic | [Source, package contents, and checks](difftastic.md) |
 | diffofdiffs | [Release integrity, private libgit2 dependency, packaging and verification](diffofdiffs.md) |
 | Orca (Stably AI) | [Packaging, permission correction and verification](orca.md) |
 | Herdr and Ovis | [Sources, components, sizes, and checks](herdr-and-ovis.md) |

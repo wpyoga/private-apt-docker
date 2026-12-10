@@ -1,0 +1,13 @@
+Package: difftastic
+Version: @PACKAGE_VERSION@
+Section: devel
+Priority: optional
+Architecture: @ARCHITECTURE@
+Installed-Size: @INSTALLED_SIZE@
+Maintainer: @MAINTAINER@
+X-Build-Inputs-SHA256: @BUILD_INPUTS_SHA256@
+X-Publisher-Stream: @PUBLISHER_STREAM@
+Depends: libc6 (>= @LIBC_VERSION@), libgcc-s1
+Homepage: https://difftastic.wilfred.me.uk/
+Description: structural diff tool
+ Compare files with syntax information.
