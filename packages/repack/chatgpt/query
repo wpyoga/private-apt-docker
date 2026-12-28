@@ -1,0 +1,85 @@
+#!/bin/bash
+set -Eeuo pipefail
+
+: "${FRAMEWORK_DIR:?FRAMEWORK_DIR must be set and non-empty}"
+: "${WORKSPACE:?WORKSPACE must be set and non-empty}"
+: "${ARCHES:?ARCHES must be set and non-empty}"
+source "$FRAMEWORK_DIR/lib/adapter/package.sh"
+
+# OpenAI documents one "latest" download URL per architecture. The same release
+# is listed in its signed apt repository, which also gives the version and
+# SHA256 digest. Read the index, then download the exact pool file in build.
+REPOSITORY_URL="https://persistent.oaistatic.com/codex-app-prod/linux/deb"
+
+printf '{}\n' > "$WORKSPACE/assets.json"
+: > "$WORKSPACE/targets.tsv"
+
+read_index_field() {
+    local INDEX_FILE=$1
+    local FIELD_NAME=$2
+
+    awk -v FIELD_NAME="$FIELD_NAME" '
+        BEGIN { PREFIX = FIELD_NAME ": " }
+        index($0, PREFIX) == 1 {
+            print substr($0, length(PREFIX) + 1)
+            COUNT++
+        }
+        END { exit (COUNT == 1 ? 0 : 1) }
+    ' "$INDEX_FILE"
+}
+
+for ARCHITECTURE in $ARCHES; do
+    case "$ARCHITECTURE" in
+        amd64|arm64) ;;
+        *)
+            echo "[chatgpt] Unsupported architecture: $ARCHITECTURE" >&2
+            exit 1
+            ;;
+    esac
+
+    INDEX_FILE="$WORKSPACE/Packages-$ARCHITECTURE"
+    download_file \
+        "$REPOSITORY_URL/dists/stable/main/binary-$ARCHITECTURE/Packages" \
+        "$INDEX_FILE"
+
+    # The index must hold exactly one chatgpt stanza for this architecture.
+    # Any other shape means upstream changed its repository layout.
+    if [[ "$(grep -c '^Package: ' "$INDEX_FILE")" != 1 ]]; then
+        echo "[chatgpt] Expected exactly one package in the $ARCHITECTURE index" >&2
+        exit 1
+    fi
+
+    PACKAGE_NAME=$(read_index_field "$INDEX_FILE" Package)
+    INDEX_ARCHITECTURE=$(read_index_field "$INDEX_FILE" Architecture)
+    VERSION=$(read_index_field "$INDEX_FILE" Version)
+    FILENAME=$(read_index_field "$INDEX_FILE" Filename)
+    SHA256=$(read_index_field "$INDEX_FILE" SHA256)
+
+    if [[ "$PACKAGE_NAME" != chatgpt || "$INDEX_ARCHITECTURE" != "$ARCHITECTURE" ]]; then
+        echo "[chatgpt] Unexpected index entry: $PACKAGE_NAME ($INDEX_ARCHITECTURE)" >&2
+        exit 1
+    fi
+    if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        echo "[chatgpt] Unexpected version for $ARCHITECTURE: $VERSION" >&2
+        exit 1
+    fi
+    if [[ "$FILENAME" != "pool/main/c/chatgpt/chatgpt_${VERSION}_${ARCHITECTURE}.deb" ]]; then
+        echo "[chatgpt] Unexpected file name for $ARCHITECTURE: $FILENAME" >&2
+        exit 1
+    fi
+    if [[ ! "$SHA256" =~ ^[0-9a-f]{64}$ ]]; then
+        echo "[chatgpt] Invalid SHA256 for $ARCHITECTURE: $SHA256" >&2
+        exit 1
+    fi
+
+    jq \
+        --arg ARCH "$ARCHITECTURE" \
+        --arg VERSION "$VERSION" \
+        --arg URL "$REPOSITORY_URL/$FILENAME" \
+        --arg SHA256 "$SHA256" \
+        '.[$ARCH] = {version: $VERSION, url: $URL, sha256: $SHA256}' \
+        "$WORKSPACE/assets.json" > "$WORKSPACE/assets.tmp"
+    mv -- "$WORKSPACE/assets.tmp" "$WORKSPACE/assets.json"
+
+    printf '%s\t%s\n' "$VERSION" "$ARCHITECTURE" >> "$WORKSPACE/targets.tsv"
+done

@@ -21,6 +21,9 @@ if Path(sys.argv[0]).name == "curl":
     destination = args[args.index("-o") + 1]
     url = next(arg for arg in args if arg.startswith("https://"))
     name = "release.json" if url.endswith("/releases/latest") else url.rsplit("/", 1)[1]
+    if name == "Packages":
+        # Apt indexes share one file name; the architecture is in the directory.
+        name = "Packages-" + url.rsplit("/", 2)[1].removeprefix("binary-")
     shutil.copyfile(Path(os.environ["TEST_DOWNLOADS"]) / name, destination)
 elif os.environ.get("TEST_REAL_GPG"):
     os.execv(os.environ["TEST_GPG_COMMAND"], [os.environ["TEST_GPG_COMMAND"], *args])

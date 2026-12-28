@@ -1,0 +1,66 @@
+#!/bin/bash
+set -Eeuo pipefail
+
+: "${FRAMEWORK_DIR:?FRAMEWORK_DIR must be set and non-empty}"
+: "${ADAPTER_DIR:?ADAPTER_DIR must be set and non-empty}"
+: "${WORKSPACE:?WORKSPACE must be set and non-empty}"
+: "${MAINTAINER:?MAINTAINER must be set and non-empty}"
+: "${PUBLISHER_STREAM:?PUBLISHER_STREAM must be set and non-empty}"
+: "${BUILD_INPUTS_SHA256:?BUILD_INPUTS_SHA256 must be set and non-empty}"
+source "$FRAMEWORK_DIR/lib/adapter/package.sh"
+
+PACKAGE_VERSION="$1"
+ARCHITECTURE="$2"
+OUTPUT_DIR="$3"
+
+ASSET=$(jq --compact-output --exit-status --arg ARCH "$ARCHITECTURE" \
+    '.[$ARCH]' "$WORKSPACE/assets.json")
+UPSTREAM_VERSION=$(jq --raw-output --exit-status '.version | strings' <<< "$ASSET")
+URL=$(jq --raw-output --exit-status '.url | strings' <<< "$ASSET")
+SHA256=$(jq --raw-output --exit-status '.sha256 | strings' <<< "$ASSET")
+
+if [[ "$UPSTREAM_VERSION" != "${PACKAGE_VERSION%-*}" ]]; then
+    echo "[chatgpt] Inconsistent build version: $PACKAGE_VERSION ($ARCHITECTURE)" >&2
+    exit 1
+fi
+
+DOWNLOAD="$WORKSPACE/chatgpt_${UPSTREAM_VERSION}_${ARCHITECTURE}.deb"
+PACKAGE_DIR="$WORKSPACE/pkg-$ARCHITECTURE"
+
+verify_download "$URL" "$DOWNLOAD" "$SHA256" reuse
+check_deb_field "$DOWNLOAD" Package chatgpt
+check_deb_field "$DOWNLOAD" Version "$UPSTREAM_VERSION"
+check_deb_field "$DOWNLOAD" Architecture "$ARCHITECTURE"
+python3 "$ADAPTER_DIR/validate.py" "$DOWNLOAD" "$ARCHITECTURE"
+
+# Upstream built the package for older Debian names. Debian 13 renamed these
+# libraries with a t64 suffix, and the new names do not provide the old ones.
+# Accept either name. Fail if upstream changes these dependencies.
+UPSTREAM_DEPENDS=$(dpkg-deb --field "$DOWNLOAD" Depends)
+DEPENDS="$UPSTREAM_DEPENDS"
+
+for LIBRARY in libtss2-esys-3.0.2-0 libtss2-tcti-device0; do
+    DEPENDS=$(sed -E \
+        "s/(^|, )$LIBRARY (\(>= [^)]+\))(, |$)/\1${LIBRARY}t64 \2 | $LIBRARY \2\3/" \
+        <<< "$DEPENDS")
+    if [[ "$DEPENDS" != *"${LIBRARY}t64 "* ]]; then
+        echo "[chatgpt] Upstream Depends no longer has a plain $LIBRARY entry" >&2
+        exit 1
+    fi
+done
+
+# No upstream program or maintainer script is run.
+rm -rf -- "$PACKAGE_DIR"
+dpkg-deb --raw-extract "$DOWNLOAD" "$PACKAGE_DIR"
+
+# Replace the upstream scripts that add OpenAI's apt repository and key.
+install -m 755 "$ADAPTER_DIR/postinst" "$PACKAGE_DIR/DEBIAN/postinst"
+install -m 755 "$ADAPTER_DIR/postrm" "$PACKAGE_DIR/DEBIAN/postrm"
+
+chmod -R u+rwX,go-w,a-s,a-t "$PACKAGE_DIR"
+
+INSTALLED_SIZE=$(installed_size "$PACKAGE_DIR")
+python3 "$FRAMEWORK_DIR/lib/adapter/rewrite-control.py" \
+    "$PACKAGE_DIR/DEBIAN/control" "$PACKAGE_VERSION" "$INSTALLED_SIZE" \
+    Depends "$DEPENDS"
+build_deb "$PACKAGE_DIR" "$OUTPUT_DIR/chatgpt_${PACKAGE_VERSION}_${ARCHITECTURE}.deb"

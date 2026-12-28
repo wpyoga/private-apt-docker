@@ -616,6 +616,14 @@ publishing an update cycle. It coexists with Debian's `orca` screen reader.
 See [Orca packaging and verification](docs/orca.md) for the fixed layout,
 permission rationale and runtime verification limits.
 
+## ChatGPT desktop app
+
+`packages/repack/chatgpt/` packages OpenAI's official amd64 and arm64 ChatGPT
+desktop app for Linux as `chatgpt`, using the version and digest from OpenAI's apt
+index. It adds `t64` alternatives for the TSS2 dependencies that block installation
+on Debian 13 and removes the upstream scripts that add OpenAI's own apt repository.
+Install with `sudo apt install chatgpt`. See [ChatGPT packaging](docs/chatgpt.md).
+
 ## Herdr and Ovis
 
 The repack repository provides `herdr` (terminal application), `herdr-core`

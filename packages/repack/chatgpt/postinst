@@ -1,0 +1,24 @@
+#!/bin/sh
+set -e
+
+# Upstream's script also adds OpenAI's own apt repository and signing key.
+# This package leaves those out, because updates come from this repository.
+
+update-desktop-database >/dev/null 2>&1 || true
+
+if test -f /etc/apparmor.d/abi/4.0; then
+  if test -L "/etc/apparmor.d/disable/chatgpt" && test "$(readlink "/etc/apparmor.d/disable/chatgpt")" = ".././chatgpt"; then
+    rm "/etc/apparmor.d/disable/chatgpt"
+  fi
+  if test ! -e "/etc/apparmor.d/disable/chatgpt" &&
+    test ! -L "/etc/apparmor.d/disable/chatgpt" &&
+    command -v aa-enabled >/dev/null 2>&1 &&
+    command -v apparmor_parser >/dev/null 2>&1 &&
+    aa-enabled --quiet; then
+    apparmor_parser -r -W -T /etc/apparmor.d/chatgpt
+  fi
+elif command -v apparmor_parser >/dev/null 2>&1 &&
+  test ! -e "/etc/apparmor.d/disable/chatgpt" && test ! -L "/etc/apparmor.d/disable/chatgpt"; then
+  mkdir -p /etc/apparmor.d/disable
+  ln -s ".././chatgpt" "/etc/apparmor.d/disable/chatgpt"
+fi

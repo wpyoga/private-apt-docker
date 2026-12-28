@@ -51,6 +51,7 @@ available; they are evidence, not required project configuration.
 | Difftastic | [Source, package contents, and checks](difftastic.md) |
 | diffofdiffs | [Release integrity, private libgit2 dependency, packaging and verification](diffofdiffs.md) |
 | Orca (Stably AI) | [Packaging, permission correction and verification](orca.md) |
+| ChatGPT desktop app | [Source, dependency correction, scripts and checks](chatgpt.md) |
 | Herdr and Ovis | [Sources, components, sizes, and checks](herdr-and-ovis.md) |
 | Zuse | [Source, package contents, and checks](zuse.md) |
 | T3 Code desktop and CLI | [Source, package contents, and checks](t3code.md) |
